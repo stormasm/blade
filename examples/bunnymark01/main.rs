@@ -362,7 +362,6 @@ impl Example {
 }
 
 fn main() {
-    #[cfg(not(target_arch = "wasm32"))]
     env_logger::init();
 
     let event_loop = winit::event_loop::EventLoop::new().unwrap();
@@ -371,32 +370,7 @@ fn main() {
 
     let window = event_loop.create_window(window_attributes).unwrap();
 
-    #[cfg(target_arch = "wasm32")]
-    {
-        use winit::platform::web::WindowExtWebSys as _;
-
-        console_error_panic_hook::set_once();
-        console_log::init().expect("could not initialize logger");
-        // On wasm, append the canvas to the document body
-        let canvas = window.canvas().unwrap();
-        canvas.set_id(gpu::CANVAS_ID);
-        web_sys::window()
-            .and_then(|win| win.document())
-            .and_then(|doc| doc.body())
-            .and_then(|body| body.append_child(&web_sys::Element::from(canvas)).ok())
-            .expect("couldn't append canvas to document body");
-    }
-
     let mut example = Example::new(&window);
-    #[cfg(not(target_arch = "wasm32"))]
-    let mut last_snapshot = std::time::Instant::now();
-    #[cfg(target_arch = "wasm32")]
-    {
-        example.increase();
-        example.increase();
-    }
-    let mut frame_count = 0;
-
     event_loop
         .run(|event, target| {
             target.set_control_flow(winit::event_loop::ControlFlow::Poll);
@@ -408,7 +382,6 @@ fn main() {
                     winit::event::WindowEvent::Resized(size) => {
                         example.resize(size);
                     }
-                    #[cfg(not(target_arch = "wasm32"))]
                     winit::event::WindowEvent::KeyboardInput {
                         event:
                             winit::event::KeyEvent {
@@ -430,17 +403,6 @@ fn main() {
                         target.exit();
                     }
                     winit::event::WindowEvent::RedrawRequested => {
-                        frame_count += 1;
-                        #[cfg(not(target_arch = "wasm32"))]
-                        if frame_count == 100 {
-                            let accum_time = last_snapshot.elapsed().as_secs_f32();
-                            println!(
-                                "Avg frame time {}ms",
-                                accum_time * 1000.0 / frame_count as f32
-                            );
-                            last_snapshot = std::time::Instant::now();
-                            frame_count = 0;
-                        }
                         example.step(0.01);
                         example.render();
                     }
